@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>South Cluster — AMJ Quarter Business Review</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+<style>
+  :root{
+    --navy:#1B2430; --navy-light:#2C3B52; --orange:#F5821F; --orange-light:#FCE3C4;
+    --bg:#F4F5F7; --card:#FFFFFF; --border:#E4E7EB; --text:#1B2430; --muted:#6B7280;
+    --green:#1E8E4F; --green-bg:#E6F5EB; --red:#C0392B; --red-bg:#FBEAE8;
+    --radius:10px; --shadow:0 1px 3px rgba(20,25,35,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1280px; margin:0 auto; padding:28px 24px 80px;}
+
+  header.top{
+    background:var(--navy); color:#fff; border-radius:var(--radius);
+    padding:28px 32px; margin-bottom:28px;
+    display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px;
+  }
+  header.top .eyebrow{color:var(--orange); font-size:12px; font-weight:700; letter-spacing:2px; text-transform:uppercase; margin-bottom:6px;}
+  header.top h1{margin:0; font-size:26px; font-weight:700;}
+  header.top .meta{font-size:13px; color:rgba(255,255,255,0.65); text-align:right;}
+
+  nav.tabs{
+    display:flex; gap:6px; margin-bottom:24px; flex-wrap:wrap;
+    background:var(--card); border-radius:var(--radius); padding:6px; box-shadow:var(--shadow);
+  }
+  nav.tabs button{
+    border:none; background:transparent; padding:10px 16px; border-radius:8px;
+    font-size:13.5px; font-weight:600; color:var(--muted); cursor:pointer; transition:all .15s;
+  }
+  nav.tabs button:hover{color:var(--navy); background:#F0F1F3;}
+  nav.tabs button.active{background:var(--navy); color:#fff;}
+
+  section.panel{display:none;}
+  section.panel.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  h2.section-title{font-size:20px; font-weight:700; margin:0 0 4px;}
+  p.section-sub{color:var(--muted); font-size:13.5px; margin:0 0 20px;}
+
+  .kpi-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-bottom:24px;}
+  .kpi-card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px 20px; border-top:3px solid var(--orange);}
+  .kpi-label{font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.6px; font-weight:700; margin-bottom:8px;}
+  .kpi-value{font-size:24px; font-weight:700; margin-bottom:4px;}
+  .kpi-sub{font-size:12.5px; color:var(--muted);}
+  .kpi-var{display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:20px; margin-top:6px;}
+  .kpi-var.neg{background:var(--red-bg); color:var(--red);}
+  .kpi-var.pos{background:var(--green-bg); color:var(--green);}
+  .kpi-var.flat{background:#EEF0F2; color:var(--muted);}
+
+  .grid-2{display:grid; grid-template-columns:1.3fr 1fr; gap:20px; margin-bottom:20px;}
+  .grid-3{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px;}
+  @media (max-width:900px){ .grid-2{grid-template-columns:1fr;} .grid-3{grid-template-columns:1fr;} }
+
+  .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px 22px;}
+  .card h3{margin:0 0 14px; font-size:15px; font-weight:700;}
+  .card h3.green{color:var(--green);}
+  .card h3.red{color:var(--red);}
+  .card h3.orange{color:var(--orange);}
+  .card canvas{max-height:280px;}
+
+  table.data{width:100%; border-collapse:collapse; font-size:13px;}
+  table.data th{
+    text-align:left; padding:9px 10px; background:var(--navy); color:#fff;
+    font-size:11.5px; text-transform:uppercase; letter-spacing:0.4px; font-weight:700;
+  }
+  table.data th:first-child{border-radius:6px 0 0 0;}
+  table.data th:last-child{border-radius:0 6px 0 0;}
+  table.data td{padding:9px 10px; border-bottom:1px solid var(--border);}
+  table.data tbody tr:hover{background:#FAFAFB;}
+  table.data tbody tr:last-child td{border-bottom:none;}
+  .num{text-align:right; font-variant-numeric:tabular-nums;}
+
+  .pill{display:inline-block; padding:2px 9px; border-radius:20px; font-size:11.5px; font-weight:700;}
+  .pill.neg{background:var(--red-bg); color:var(--red);}
+  .pill.pos{background:var(--green-bg); color:var(--green);}
+
+  .win-item, .miss-item{padding:12px 0; border-bottom:1px solid var(--border);}
+  .win-item:last-child, .miss-item:last-child{border-bottom:none;}
+  .win-item .t, .miss-item .t{font-weight:700; font-size:13.5px; margin-bottom:4px;}
+  .win-item .d, .miss-item .d{font-size:12.5px; color:var(--muted); line-height:1.5;}
+
+  .exp-card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px 20px; margin-bottom:14px;}
+  .exp-card h4{margin:0 0 8px; font-size:14.5px;}
+  .exp-card .row{font-size:12.5px; color:var(--muted); margin-bottom:6px; line-height:1.5;}
+  .exp-card .row b{color:var(--text);}
+  .exp-card .metric{font-size:12.5px; color:var(--orange); font-weight:700;}
+
+  .qa-block{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px 22px; margin-bottom:14px;}
+  .qa-block .q{font-weight:700; font-size:14.5px; margin-bottom:8px;}
+  .qa-block .a{font-size:13.5px; color:var(--muted);}
+  .qa-block .a ul{margin:6px 0; padding-left:20px; line-height:1.7;}
+  .qa-block .a ul ul{margin:4px 0;}
+  .qa-block .a li{margin-bottom:2px;}
+  .qa-block .a li b{color:var(--text);}
+  .qa-block .a.todo{font-style:italic; color:#B98A2E;}
+  .qa-block textarea{
+    width:100%; min-height:60px; border:1px solid var(--border); border-radius:8px; padding:10px 12px;
+    font-family:inherit; font-size:13.5px; resize:vertical; color:var(--text);
+  }
+  .save-note{font-size:11.5px; color:var(--muted); margin-top:6px;}
+
+  .caveat{font-size:11.5px; color:var(--muted); font-style:italic; margin:8px 0 14px; line-height:1.5;}
+  .opportunity-box{background:var(--orange-light); border-radius:var(--radius); padding:16px 18px; margin-top:14px;}
+  .opportunity-box .t{font-weight:700; color:#8A4A0C; font-size:13px; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.4px;}
+  .opportunity-box .d{font-size:13px; color:#5C3A0F; line-height:1.5;}
+
+  .search-box{margin-bottom:12px;}
+  .search-box input{
+    width:100%; max-width:320px; padding:8px 12px; border:1px solid var(--border);
+    border-radius:8px; font-size:13px; font-family:inherit;
+  }
+  .scroll-table{max-height:420px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;}
+  .scroll-table table.data th{position:sticky; top:0; z-index:1;}
+
+  footer.page{text-align:center; color:var(--muted); font-size:12px; margin-top:40px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="eyebrow">AMJ Quarter Business Review</div>
+      <h1>South Cluster — FightClub</h1>
+    </div>
+    
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="scoreboard">1 · Scoreboard</button>
+    <button data-tab="growth">2 · Growth &amp; Trends</button>
+    <button data-tab="market">3 · Market Intelligence</button>
+    <button data-tab="diagnosis">4 · Business Diagnosis</button>
+    <button data-tab="funnel">5 · Funnel Review</button>
+    <button data-tab="experiments">6 · Experiments</button>
+    <button data-tab="ahead">7 · Looking Ahead</button>
+  </nav>
+
+  <!-- SLIDE 1: SCOREBOARD -->
+  <section class="panel active" id="scoreboard">
+    <h2 class="section-title">Quarter Scoreboard</h2>
+    <p class="section-sub">Target vs Actual across the cluster's core levers, April–June 2026</p>
+
+    <div class="kpi-row" id="kpi-row"></div>
+
+    <div class="card">
+      <h3>Quarter Summary</h3>
+      <p style="font-size:13.5px; line-height:1.6; margin:0 0 10px;">
+        Revenue grew every single month (₹11.95L → ₹14.22L → ₹20.48L) and closed most of its gap to target, but
+        every activity lever — campaigns, leads, pitches — ran 30–35% below plan throughout.
+      </p>
+      <p style="font-size:13.5px; line-height:1.6; margin:0; color:var(--muted); font-style:italic;">
+        Q1 2025 vs Q1 2026 growth: revenue up <b>+20.5% YoY</b> (₹38.70L → ₹46.65L), with double-digit growth in every single month (Apr +23.2%, May +12.9%, Jun +24.9%).
+      </p>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: GROWTH & TRENDS -->
+  <section class="panel" id="growth">
+    <h2 class="section-title">Growth &amp; Trends</h2>
+    <p class="section-sub">Show how your business performed</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>1 &middot; Quarter vs Same Quarter Last Year</h3>
+        <div style="padding:12px 14px; background:var(--green-bg); border-radius:8px; margin-bottom:14px;">
+          <div style="font-size:13px; color:#1B5E38; line-height:1.6;">Revenue up <b>+20.5% YoY</b> (₹38.70L → ₹46.65L) — every month grew double digits.</div>
+        </div>
+        <table class="data">
+          <thead><tr><th>Month</th><th class="num">2025</th><th class="num">2026</th><th class="num">YoY</th></tr></thead>
+          <tbody>
+            <tr><td>April</td><td class="num">₹9.70L</td><td class="num">₹11.95L</td><td class="num"><span class="pill pos">+23.2%</span></td></tr>
+            <tr><td>May</td><td class="num">₹12.60L</td><td class="num">₹14.22L</td><td class="num"><span class="pill pos">+12.9%</span></td></tr>
+            <tr><td>June</td><td class="num">₹16.40L</td><td class="num">₹20.48L</td><td class="num"><span class="pill pos">+24.9%</span></td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:11.5px; color:var(--muted); font-style:italic; margin:10px 0 0;">Note: cluster headcount also grew ~+51% YoY (13 avg → 19 avg), so part of this growth reflects a bigger team, not just better execution per BOE.</p>
+      </div>
+
+      <div class="card">
+        <h3>2 &middot; Month-on-Month Performance</h3>
+        <canvas id="revenueChart"></canvas>
+        <table class="data" style="margin-top:14px;">
+          <thead><tr><th>Change</th><th class="num">Revenue</th><th class="num">Growth</th></tr></thead>
+          <tbody>
+            <tr><td>April → May</td><td class="num">₹11.95L → ₹14.22L</td><td class="num"><span class="pill pos">+19.0%</span></td></tr>
+            <tr><td>May → June</td><td class="num">₹14.22L → ₹20.48L</td><td class="num"><span class="pill pos">+44.0%</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="green">3 &middot; Biggest Improvements</h3>
+        <div class="win-item">
+          <div class="t">FC Sparkunity revenue</div>
+          <div class="d">₹3.35L → ₹4.85L → ₹9.48L — ~183% growth across the quarter, now the largest team by revenue.</div>
+        </div>
+        <div class="win-item">
+          <div class="t">June month-on-month jump</div>
+          <div class="d">+44.0% May→June, the single strongest month-over-month move of the quarter.</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="red">4 &middot; Biggest Declines</h3>
+        <div class="miss-item">
+          <div class="t">FC Cheguevara revenue, May → June</div>
+          <div class="d">₹3.62L → ₹3.01L — down 16.7% in a single month, the sharpest team-level drop of the quarter.</div>
+        </div>
+        <div class="miss-item">
+          <div class="t">Activity levers stayed down all quarter</div>
+          <div class="d">Campaigns, Leads, and Pitches ran 30–35% under target every month — the shortfall never closed, even as revenue grew.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>5 &middot; What Caused Those Movements</h3>
+      <ul style="font-size:13.5px; line-height:1.8; color:var(--text); margin:0; padding-left:20px;">
+        <li>Sparkunity headcount grew steadily (4→5→6) alongside revenue — growth and staffing moved together.</li>
+        <li>FC Cheguevara's headcount swung 2→6→4, including one of the quarter's two departures — the May→June revenue drop lines up with that instability.</li>
+        <li>Three underperforming BOEs (Kamalavarshini, Prisha, Sumanth) were pulled into dedicated one-product coaching mid-June — a deliberate short-term trade for long-term capability. Sumanth has since left the cluster, becoming the quarter's second attrition.</li>
+        <li>Cluster headcount itself grew sharply YoY (Apr 11→16, May 13→20, Jun 15→23 — roughly +51% for the quarter overall), so part of the revenue growth reflects a bigger team, not just better execution per BOE.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: MARKET INTELLIGENCE -->
+  <section class="panel" id="market">
+    <h2 class="section-title">Market Intelligence</h2>
+    <p class="section-sub">176 unique colleges active this quarter, geo-tagged and ranked</p>
+
+    <div class="kpi-row" id="market-kpis"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Revenue by City <span style="font-weight:400; color:var(--muted); font-size:12px;">(159 identified colleges)</span></h3>
+        <p class="caveat">Tagged from college names using general knowledge of these institutions. 17 colleges (₹1.22L) that couldn't be confidently identified are excluded here. ₹39K sits at colleges outside the South Cluster footprint entirely — worth a data-quality check.</p>
+        <canvas id="cityChart"></canvas>
+      </div>
+      <div class="card">
+        <h3>Top-Performing Markets</h3>
+        <table class="data">
+          <thead><tr><th>College</th><th class="num">Q2 Revenue</th></tr></thead>
+          <tbody id="topMarketsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Revenue by State <span style="font-weight:400; color:var(--muted); font-size:12px;">(159 identified colleges)</span></h3>
+        <p class="caveat">South Cluster spans 4 states + 1 UT this quarter, plus a handful of colleges (₹39K) that sit outside the footprint entirely.</p>
+        <canvas id="stateChart"></canvas>
+      </div>
+      <div class="card">
+        <h3>State Breakdown</h3>
+        <table class="data">
+          <thead><tr><th>State</th><th class="num">Colleges</th><th class="num">Revenue</th><th class="num">% of Total</th></tr></thead>
+          <tbody id="stateTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="opportunity-box">
+      <div class="t">Biggest Market Opportunity</div>
+      <div class="d">127 colleges were active just once this quarter (incl. St Aloysius Deemed University at ₹2,39,000 in a single month) — reactivating this one-time list with 2–3 follow-up campaigns each is the single largest untapped pool.</div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h3>Full College-Level Detail <span style="font-weight:400; color:var(--muted); font-size:12px;">(159 identified colleges, city- and state-tagged)</span></h3>
+      <div class="search-box"><input type="text" id="collegeSearch" placeholder="Search college, city, or state..."></div>
+      <div class="scroll-table">
+        <table class="data">
+          <thead><tr><th>College</th><th>City</th><th>State</th><th class="num">Months Active</th><th class="num">Q2 Revenue</th></tr></thead>
+          <tbody id="collegeTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: BUSINESS DIAGNOSIS -->
+  <section class="panel" id="diagnosis">
+    <h2 class="section-title">Business Diagnosis</h2>
+    <p class="section-sub">3 biggest wins and 3 biggest misses of the quarter</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="green">3 Biggest Wins</h3>
+        <div id="winsList"></div>
+      </div>
+      <div class="card">
+        <h3 class="red">3 Biggest Misses</h3>
+        <div id="missesList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: FUNNEL REVIEW -->
+  <section class="panel" id="funnel">
+    <h2 class="section-title">Funnel Review</h2>
+    <p class="section-sub">Current status and improvement plan for each business lever</p>
+
+    <div class="card">
+      <table class="data">
+        <thead><tr><th>Business Lever</th><th>Current Status</th><th>Improvement Plan</th></tr></thead>
+        <tbody id="funnelBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: EXPERIMENTS -->
+  <section class="panel" id="experiments">
+    <h2 class="section-title">Experiments</h2>
+    <p class="section-sub">2–3 experiments to run next quarter</p>
+    <div id="expList"></div>
+  </section>
+
+  <!-- SLIDE 7: LOOKING AHEAD -->
+  <section class="panel" id="ahead">
+    <h2 class="section-title">Looking Ahead</h2>
+    <p class="section-sub">Four questions to answer before the review</p>
+    <div id="aheadList"></div>
+  </section>
+
+  <footer class="page">South Cluster — AMJ Quarter Business Review · Built from BOE-level, team-level, and market report data</footer>
+</div>
+
+<script>
+/* ---------------- DATA ---------------- */
+
+const KPIS = [
+  {label:"Revenue", value:"₹46,65,000", sub:"Target ₹57,00,000 (Apr ₹11.95L · May ₹14.22L · Jun ₹20.48L)", varText:"-18.2%", varClass:"neg"},
+  {label:"Team Size (avg BOEs)", value:"19", sub:"Target 23 · Last year avg 13 (+51.3% YoY)", varText:"-18.4%", varClass:"neg"},
+  {label:"Campaigns", value:"3,830", sub:"Target 5,900", varText:"-35.1%", varClass:"neg"},
+  {label:"Leads", value:"12,465", sub:"Target 17,700", varText:"-29.6%", varClass:"neg"},
+  {label:"Pitches", value:"7,866", sub:"Target 11,800", varText:"-33.3%", varClass:"neg"},
+  {label:"Attrition", value:"2", sub:"FC Cheguevara + Sparkunity (Sumanth)", varText:"2 dep.", varClass:"flat"},
+  {label:"Productivity (avg/BDA)", value:"96,467", sub:"Apr 93,750 · May 1,00,000 · Jun 95,652", varText:"no target set", varClass:"flat"},
+  {label:"CVR (quarter avg)", value:"7.07%", sub:"Apr 8.03% · May 6.27% · Jun 6.90%", varText:"no target set", varClass:"flat"},
+  {label:"LPC (quarter avg)", value:"3.21", sub:"Apr 3.05 · May 3.00 · Jun 3.57", varText:"no target set", varClass:"flat"},
+];
+
+const MONTHLY_REVENUE = {labels:["April","May","June"], values:[11.95,14.22,20.48]};
+
+const MARKET_KPIS = [
+  {label:"Unique Colleges (Q2)", value:"159", sub:"176 total, 17 unidentified removed"},
+  {label:"Active All 3 Months", value:"17", sub:"consistently active"},
+  {label:"One-Time Colleges", value:"127", sub:"biggest opportunity pool"},
+  {label:"New in June", value:"40", sub:"vs 102 dropped"},
+];
+
+const TOP_MARKETS = [
+  ["Transcend Degree College","2,88,500"],
+  ["Dhanalakshmi Srinivasan University","2,16,000"],
+  ["Mount Carmel College Bangalore","1,80,500"],
+  ["PSG College Of Arts & Science","1,49,000"],
+  ["Christ University","1,43,000"],
+];
+
+const CITY_REVENUE = [
+  {city:"Chennai", rev:1413500},
+  {city:"Bangalore / Bengaluru", rev:1137500},
+  {city:"Trichy / Perambalur", rev:357000},
+  {city:"Mangaluru", rev:338500},
+  {city:"Coimbatore", rev:275000},
+  {city:"Hyderabad", rev:177500},
+  {city:"Puducherry", rev:109000},
+  {city:"Salem", rev:84500},
+  {city:"Tirupur", rev:76000},
+  {city:"Bhimavaram (AP)", rev:65500},
+  {city:"Madurai", rev:51500},
+  {city:"Other identified towns", rev:202000},
+  {city:"Outside South Cluster", rev:39000},
+];
+
+
+const STATE_REVENUE = [
+  {state:"Tamil Nadu", rev:2388500, count:99},
+  {state:"Karnataka", rev:1491000, count:35},
+  {state:"Telangana", rev:181500, count:8},
+  {state:"Andhra Pradesh", rev:117500, count:9},
+  {state:"Puducherry (UT)", rev:109000, count:3},
+  {state:"Outside South Cluster", rev:39000, count:5},
+];
+
+const WINS = [
+  {t:"FC Sparkunity growth", d:"Revenue nearly tripled (₹3.35L → ₹9.48L) driven by steady headcount growth (4→6) and consistent execution. Learning: headcount + consistency compounds. Next quarter: document and replicate the playbook in Cholas and Cheguevara."},
+  {t:"Month-on-month growth + 20% YoY", d:"Revenue grew every single month (Apr→May +19.0%, May→June +44.0%), and the quarter finished up +20.5% year-over-year (₹38.70L → ₹46.65L) — genuine, broad-based growth, not a one-month spike. Next quarter: protect this trajectory as headcount and activity levers get fixed."},
+  {t:"Low attrition", d:"Only 2 departures across 4 teams and 3 months while headcount grew 16→21. Learning: retention held up reasonably well even during a growth quarter, though the coaching-pod exit (Sumanth) is worth watching as a pattern. Next quarter: keep the same manager cadence that supported this."},
+];
+
+const MISSES = [
+  {t:"Activity levers missed all quarter", d:"Campaigns (-35%), Leads (-30%), Pitches (-33%) all ran well under target every single month. Learning: the funnel's input side, not conversion, is the real constraint. Next quarter: set weekly (not just monthly) campaign/pitch checkpoints."},
+  {t:"Low growth outside Sparkunity", d:"Cholas (₹4.03L→₹4.14L, +2.7%), Cheguevara (₹2.37L→₹3.01L, but down 16.7% May→June), and Core/Sanjay (₹2.21L→₹2.91L, +31.7%) all grew far slower than Sparkunity's ~183% — the cluster's growth story is really a one-team story. Learning: Sparkunity's playbook (steady headcount, consistent execution) isn't yet reaching the other three teams. Next quarter: actively transfer what's working in Sparkunity to Cholas, Cheguevara, and Core/Sanjay, not just track them separately."},
+  {t:"Probation productivity — ₹45K", d:"Probationary BOEs are producing only ₹45K on average, well below the ₹80K target needed to lift overall cluster productivity. Learning: probation-stage output is the real drag on the ₹95K → ₹1.2L productivity goal. Next quarter: dedicated ramp-up support for probationary BOEs, tracked separately from full-timers."},
+];
+
+const FUNNEL = [
+  ["Revenue","-18.2% vs target; grew every month","Restrict one team to focus on the Hyderabad market; replicate FC Sparkunity's team structure across the other teams"],
+  ["Team Size","16 → 20 → 21 BOEs; -18.4% vs plan","Stabilize headcount at 25, with 1-2 members always in active training"],
+  ["Attrition","2 departures this quarter (FC Cheguevara + Vendra Sumanth, Sparkunity)","Remove 4 underperforming members; focus on promoting 50% of probationary BOEs to full-time"],
+  ["Campaigns","-35.1% vs target","Run pre-professional campaigns via email; improve onboarding"],
+  ["Leads","-29.6% vs target","Tighten thread messaging discipline; increase leads through proper reminders and marketing"],
+  ["Pitches","-33.3% vs target","Ensure enough new leads flow in; redistribute old/stale leads to active BOEs"],
+  ["AOV","~₹6,000 avg","Grow ₹6K → ₹6.5K by focusing on major TN college markets; operations/design improvements will help"],
+  ["CVR","~6% avg","Grow 6% → 7% by reducing lead leakage"],
+  ["Productivity","₹95K avg","Grow ₹95K → ₹1.2L by raising probationary BDA productivity from ₹45K to ₹80K"],
+];
+
+const EXPERIMENTS = [
+  {n:"1. Post-Pitch Email Follow-Up & Google Meet Pitches", obj:"Send a follow-up email after every pitch instead of relying on memory/ad-hoc contact, and shift pitch delivery to Google Meet to remove travel constraints on how many pitches a BOE can run per day.", out:"Fewer prospects go cold after the pitch; pitch volume per BOE rises since Meet removes travel time between pitches.", metric:"Pitch-to-close (P to S) % and pitches per BOE per working day, before vs after rollout."},
+  {n:"2. Focused One-Product Coaching", obj:"Bring underperforming BOEs — Kamalavarshini Ramesh, Prisha A, and Vendra Sumanth were pulled into a separate coaching pod in June, focused on a single product under direct coaching. Sumanth has since left the cluster.", out:"Remaining coached BOEs' (Kamalavarshini, Prisha) revenue reaches at least 70% of team median within the quarter.", metric:"Revenue per BOE, pre- vs post-coaching."},
+  {n:"3. Lead Flow Dashboard", obj:"Build a dashboard to track lead flow end-to-end and surface where pipeline leakage and missed follow-ups are happening.", out:"Fewer leads go stale without contact; follow-up cadence becomes consistent and visible across all BOEs.", metric:"% of leads followed up within target window; leakage rate (leads with no logged BOE contact)."},
+];
+
+const AHEAD = [
+  {q:"Single Biggest Priority Next Quarter", a:`<ul>
+    <li>Build a scalable system that improves probation productivity, not just overall revenue.</li>
+    <li>Current probation productivity is ~₹45K, while experienced BOEs are driving most of the cluster's performance.</li>
+    <li>Standardize onboarding through structured product training, certifications, shadowing, and weekly reviews.</li>
+    <li>Reduce the learning curve so new BOEs become productive within 60–90 days.</li>
+    <li>Expected impact:
+      <ul>
+        <li>Higher cluster productivity</li>
+        <li>Better retention</li>
+        <li>More leadership bandwidth</li>
+        <li>Predictable and scalable revenue growth</li>
+      </ul>
+    </li>
+  </ul>`, todo:false},
+  {q:"Support Needed from Leadership", a:`<ul>
+    <li>Better understanding of EBITDA, ROI, and business decision-making beyond revenue.</li>
+    <li>Greater visibility into budget allocation and investment decisions.</li>
+    <li>A dedicated budget for college sponsorships, workshops, and market experiments.</li>
+    <li>Flexibility to test cluster-level initiatives and scale successful playbooks.</li>
+    <li>Stronger collaboration between Sales, Marketing, and Operations for faster execution.</li>
+  </ul>`, todo:false},
+  {q:"One Decision If I Were Running the Business", a:`<ul>
+    <li>Shift the focus from target chasing to capability building.</li>
+    <li>Standardize onboarding, product knowledge, and sales certification across all BOEs.</li>
+    <li>Build structured learning systems instead of relying on individual managers.</li>
+    <li>Strengthen MyCaptain's presence inside colleges through:
+      <ul>
+        <li>Workshops</li>
+        <li>Webinars</li>
+        <li>College partnerships</li>
+        <li>Student communities</li>
+      </ul>
+    </li>
+    <li>Improve AOV by helping students understand the complete learning ecosystem instead of individual courses.</li>
+    <li>Build systems that make performance repeatable and scalable across every team.</li>
+  </ul>`, todo:false},
+  {q:"Commitment for Next Quarter", a:`<ul>
+    <li>Deliver 100% revenue growth over the previous quarter.</li>
+    <li>Increase probation productivity from ₹45K → ₹80K+.</li>
+    <li>Improve average cluster productivity to ₹1.2L+ per BOE.</li>
+    <li>Build a structured onboarding and coaching framework that can scale with team growth.</li>
+    <li>Expand successful college partnerships and replicate high-performing market playbooks.</li>
+    <li>Reduce dependency on individual performers by building repeatable systems.</li>
+    <li>Build a culture of execution through better planning, follow-ups, and accountability.</li>
+  </ul>`, todo:false},
+];
+
+const COLLEGES = [{"name": "Transcend Degree College", "months": 2, "rev": 288500.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "St Aloysius Deemed University", "months": 1, "rev": 239000.0, "city": "Mangaluru", "state": "Karnataka"}, {"name": "Dhanalakshmi Srinivasan University", "months": 3, "rev": 216000.0, "city": "Trichy/Perambalur", "state": "Tamil Nadu"}, {"name": "Mount Carmel College Bangalore", "months": 3, "rev": 180500.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Psg College Of Arts & Science", "months": 3, "rev": 149000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Christ University", "months": 3, "rev": 143000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Mop Vaishnav College For Women", "months": 3, "rev": 124000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Srm University", "months": 3, "rev": 100500.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Christ Academy Junior College", "months": 1, "rev": 93000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Sathyabama Institute Of Science And Technology Chennai", "months": 3, "rev": 92000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Nitte University", "months": 3, "rev": 86000.0, "city": "Mangaluru", "state": "Karnataka"}, {"name": "Presidency University", "months": 3, "rev": 84000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Stella Maris College", "months": 2, "rev": 84000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Vit Chennai", "months": 3, "rev": 78000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Sri Sairam Siddha Medical College", "months": 2, "rev": 77500.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Kmc College Of Law", "months": 2, "rev": 76000.0, "city": "Tirupur", "state": "Tamil Nadu"}, {"name": "Jipmer College Of Nursing", "months": 2, "rev": 72000.0, "city": "Puducherry", "state": "Puducherry (UT)"}, {"name": "The Central Law College", "months": 2, "rev": 68500.0, "city": "Salem", "state": "Tamil Nadu"}, {"name": "Srm University Ktr Campus", "months": 2, "rev": 64000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Sri Ramachandra Institute Of Higher Education And Research Chennai", "months": 1, "rev": 63000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Justice Basheer Ahmed Sayed College For Womens", "months": 2, "rev": 57500.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Velammal Engineering College", "months": 1, "rev": 55000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Srkr Engineering College", "months": 2, "rev": 53500.0, "city": "Bhimavaram (AP)", "state": "Andhra Pradesh"}, {"name": "Ceg Anna University", "months": 1, "rev": 50000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Ethiraj College For Women", "months": 3, "rev": 48500.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "St Ann'S College For Women Hyderabad", "months": 2, "rev": 46500.0, "city": "Hyderabad", "state": "Telangana"}, {"name": "Dg Vaishnav College Autonomous", "months": 1, "rev": 45500.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Badruka College Of Commerce And Arts", "months": 2, "rev": 43000.0, "city": "Hyderabad", "state": "Telangana"}, {"name": "Srm Arts And Science College Trichy", "months": 2, "rev": 42000.0, "city": "Trichy", "state": "Tamil Nadu"}, {"name": "Amrita College Of Engineering And Technology", "months": 3, "rev": 39000.0, "city": "Nagercoil", "state": "Tamil Nadu"}, {"name": "Avinash College Of Commerce", "months": 3, "rev": 39000.0, "city": "Hyderabad", "state": "Telangana"}, {"name": "St Joseph University", "months": 3, "rev": 38000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Anna University", "months": 2, "rev": 35000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Sai Vidya Institute Of Technology", "months": 1, "rev": 34500.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Bishop Cotton Womens Christian College", "months": 2, "rev": 34500.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Dhanalakshmi Srinivasan Dental College", "months": 2, "rev": 34000.0, "city": "Trichy/Perambalur", "state": "Tamil Nadu"}, {"name": "Bakthavachalam College Korattur", "months": 2, "rev": 32000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Saveetha Arts And Science College", "months": 1, "rev": 32000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Rns Institute Of Technology Bengaluru", "months": 2, "rev": 31000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Srm University Ap Campus", "months": 1, "rev": 31000.0, "city": "Amaravati (AP)", "state": "Andhra Pradesh"}, {"name": "Government Law College Madurai", "months": 1, "rev": 30000.0, "city": "Madurai", "state": "Tamil Nadu"}, {"name": "Acs Medical College And Hospital", "months": 1, "rev": 28000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Nitte Meenakshi Institute Of Technology Bangalore", "months": 3, "rev": 27000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Dr Ambedkar Government Law College Pondicherry", "months": 1, "rev": 26000.0, "city": "Puducherry", "state": "Puducherry (UT)"}, {"name": "Srm Medical College Hospital And Research Centre", "months": 2, "rev": 25000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Shri Shankarlal Sundarbai Shasun Jain College For Women", "months": 1, "rev": 24000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Aurora Degree College", "months": 2, "rev": 23000.0, "city": "Hyderabad", "state": "Telangana"}, {"name": "St Xavier'S College", "months": 1, "rev": 23000.0, "city": "Tirunelveli", "state": "Tamil Nadu"}, {"name": "Sri Venkateswara College Of Engineering", "months": 1, "rev": 22000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Jain College", "months": 2, "rev": 22000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Srm Madurai", "months": 1, "rev": 21500.0, "city": "Madurai", "state": "Tamil Nadu"}, {"name": "Srm Institute Of Science & Technology Trichy", "months": 3, "rev": 21000.0, "city": "Trichy", "state": "Tamil Nadu"}, {"name": "Madras Veterinary College", "months": 1, "rev": 20000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Cresent Law School", "months": 1, "rev": 18000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Bs Abdur Rahman Crescent Institute Of Science And Technology", "months": 2, "rev": 18000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Sri Ramakrishna Medical College", "months": 3, "rev": 17000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Ragas Dental College And Hospital", "months": 1, "rev": 17000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Psg College Of Technology", "months": 2, "rev": 16000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Christ University Bangalore", "months": 2, "rev": 16000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Sri Ramachandra College Of Pharmacy", "months": 1, "rev": 16000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Srm Trp Engineering College", "months": 2, "rev": 15000.0, "city": "Trichy", "state": "Tamil Nadu"}, {"name": "Dayanand Sagar University", "months": 2, "rev": 15000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Srm Institute Of Science And Technology Ramapuram", "months": 1, "rev": 14000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Meenakshi Ammal Dental College", "months": 1, "rev": 14000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Canara College", "months": 1, "rev": 13500.0, "city": "Mangaluru", "state": "Karnataka"}, {"name": "Gopalan College Of Engineering And Management", "months": 1, "rev": 13000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Srm University Vadapalani City Campus", "months": 1, "rev": 13000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Loyola Academy Secunderabad", "months": 1, "rev": 13000.0, "city": "Hyderabad", "state": "Telangana"}, {"name": "Indiranagar Composite Pu College", "months": 1, "rev": 13000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Sivaraj Siddha Medical Colleges And Research Institute Salem", "months": 1, "rev": 12000.0, "city": "Salem", "state": "Tamil Nadu"}, {"name": "K Ramakrishnan College Of Engineering", "months": 1, "rev": 12000.0, "city": "Trichy", "state": "Tamil Nadu"}, {"name": "Dhanalakshmi College Of Engineering Chennai", "months": 1, "rev": 12000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Sri Sairam Ayurveda Medical College", "months": 2, "rev": 12000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Arka Jain University", "months": 1, "rev": 11000.0, "city": "Outside South (Jamshedpur)", "state": "Outside South Cluster"}, {"name": "Dr Mgr Educational And Research Institute", "months": 2, "rev": 11000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Kristu Jayanti College", "months": 1, "rev": 11000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Jain University", "months": 1, "rev": 11000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Psg Polytechnic College", "months": 1, "rev": 11000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Panimalar Engineering College", "months": 1, "rev": 11000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Pmc Tech Hosur", "months": 1, "rev": 11000.0, "city": "Hosur", "state": "Tamil Nadu"}, {"name": "Jawaharlal Institute Of Postgraduate Medical Education", "months": 1, "rev": 11000.0, "city": "Puducherry", "state": "Puducherry (UT)"}, {"name": "St Peter'S Engineering College", "months": 1, "rev": 10000.0, "city": "Hyderabad", "state": "Telangana"}, {"name": "School Of Excellence In Law Dr Ambedkar Law University", "months": 2, "rev": 10000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Jss Institute Of Naturopathy And Yogic Sciences", "months": 1, "rev": 10000.0, "city": "Mysuru", "state": "Karnataka"}, {"name": "Government Law College Tirunelveli", "months": 1, "rev": 10000.0, "city": "Tirunelveli", "state": "Tamil Nadu"}, {"name": "Nandha Medical College", "months": 1, "rev": 10000.0, "city": "Erode", "state": "Tamil Nadu"}, {"name": "Maharani Lakshmi Ammanni", "months": 1, "rev": 10000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Karunya University", "months": 1, "rev": 10000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Vel Tech School Of Law", "months": 1, "rev": 10000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Kit Kalaignar Karunanidhi Institute Of Technology", "months": 1, "rev": 8000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Vsb Engineering College", "months": 1, "rev": 8000.0, "city": "Karur", "state": "Tamil Nadu"}, {"name": "Avinashilingam Institute For Home Science And Higher Education For Women", "months": 1, "rev": 8000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Acharya Institute Of Graduate Studies", "months": 1, "rev": 8000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Amrita Vishwa Vidyapeetham Coimbatore", "months": 1, "rev": 8000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "University Of Petroleum And Energy Studies", "months": 1, "rev": 8000.0, "city": "Outside South (Dehradun)", "state": "Outside South Cluster"}, {"name": "Jain Pu College", "months": 1, "rev": 8000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Psg Institute Of Technology And Applied Research", "months": 1, "rev": 8000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Kmct Medical College", "months": 1, "rev": 8000.0, "city": "Outside South (Kozhikode)", "state": "Outside South Cluster"}, {"name": "Global Academy Of Technology", "months": 1, "rev": 8000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Sdnb Vaishnav College For Women", "months": 1, "rev": 7500.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Kns Institute Of Technology", "months": 1, "rev": 7000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "St Joseph College Of Commerce", "months": 1, "rev": 7000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Pes University Bengaluru", "months": 1, "rev": 7000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Gayatri Vidya Parishad College For Degree And Pg", "months": 1, "rev": 6000.0, "city": "Visakhapatnam", "state": "Andhra Pradesh"}, {"name": "Dhanalakshmi Srinivasan Medical College And Hospital", "months": 2, "rev": 6000.0, "city": "Trichy/Perambalur", "state": "Tamil Nadu"}, {"name": "Shri Vishnu College Of Pharmacy", "months": 1, "rev": 6000.0, "city": "Bhimavaram (AP)", "state": "Andhra Pradesh"}, {"name": "Karpagam Institute Of Technology", "months": 2, "rev": 6000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Mes Arts And Science College Kuttippuram", "months": 1, "rev": 6000.0, "city": "Outside South (Kerala)", "state": "Outside South Cluster"}, {"name": "Jawaharlal College Of Engineering And Technology", "months": 1, "rev": 6000.0, "city": "Outside South (Kerala)", "state": "Outside South Cluster"}, {"name": "Vit Ap University", "months": 1, "rev": 6000.0, "city": "Amaravati (AP)", "state": "Andhra Pradesh"}, {"name": "Sasi Creative School Of Architecture", "months": 1, "rev": 6000.0, "city": "Bhimavaram (AP)", "state": "Andhra Pradesh"}, {"name": "St Joseph'S Pre University College", "months": 1, "rev": 6000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "St Joseph'S College", "months": 1, "rev": 6000.0, "city": "Trichy", "state": "Tamil Nadu"}, {"name": "Bms Institute Of Technology And Management", "months": 1, "rev": 5000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "C Abdul Hakeem College", "months": 1, "rev": 5000.0, "city": "Vellore", "state": "Tamil Nadu"}, {"name": "Bishop Heber College", "months": 1, "rev": 5000.0, "city": "Trichy", "state": "Tamil Nadu"}, {"name": "Sri Lalithambigai Medical College & Hospital", "months": 1, "rev": 5000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Sri Venkateswara Dental College Chennai", "months": 1, "rev": 5000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Sri Chandrasekarendra Sarawathi Viswamaha Vidyalaya", "months": 1, "rev": 5000.0, "city": "Kanchipuram", "state": "Tamil Nadu"}, {"name": "Vit Vellore", "months": 1, "rev": 5000.0, "city": "Vellore", "state": "Tamil Nadu"}, {"name": "St Ann'S Bangalore", "months": 1, "rev": 5000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Surana College Bangalore", "months": 1, "rev": 5000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Madras Institute Of Technology", "months": 1, "rev": 5000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Jss Academy Of Higher Education And Research", "months": 1, "rev": 5000.0, "city": "Mysuru", "state": "Karnataka"}, {"name": "Karpagam Faculty Of Medical Sciences And Research", "months": 1, "rev": 5000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Madras Christian College", "months": 1, "rev": 5000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Kumaraguru College Of Technology", "months": 1, "rev": 5000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Mcgans School Of Architecture", "months": 1, "rev": 5000.0, "city": "Ooty", "state": "Tamil Nadu"}, {"name": "Sathyabama University", "months": 1, "rev": 5000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Melmaruvathur Adhiparasakthi Institute Of Medical Science", "months": 1, "rev": 5000.0, "city": "Melmaruvathur", "state": "Tamil Nadu"}, {"name": "Rajalakshmi College Of Engineering", "months": 1, "rev": 5000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Rathinam College Of Arts And Science Coimbatore", "months": 1, "rev": 5000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Sathyabama Institute Of Science And Technology", "months": 1, "rev": 5000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "University Of Madras", "months": 1, "rev": 4000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Sri Sairam Engineering College", "months": 1, "rev": 4000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Vinayaka Missions Law School", "months": 1, "rev": 4000.0, "city": "Salem", "state": "Tamil Nadu"}, {"name": "Am Jain College", "months": 1, "rev": 4000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Easwari Engineering College", "months": 1, "rev": 4000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Government Law College Coimbatore", "months": 1, "rev": 4000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Kakatiya University Telangana", "months": 1, "rev": 4000.0, "city": "Warangal (Telangana)", "state": "Telangana"}, {"name": "International Institute Of Business Studies", "months": 1, "rev": 4000.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Hindustan College Of Arts And Sciences", "months": 1, "rev": 4000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Psg College Of Pharmacy", "months": 1, "rev": 4000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Psgr Krishnammal College For Women Coimbatore", "months": 1, "rev": 4000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Saveetha College Of Architecture", "months": 1, "rev": 4000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "School Of Planning And Architecture Vijayawada", "months": 1, "rev": 4000.0, "city": "Vijayawada (AP)", "state": "Andhra Pradesh"}, {"name": "Sree Balaji Medical College And Hospital Chennai", "months": 1, "rev": 4000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Sri Ranganathar Institute Of Polytechnic College", "months": 1, "rev": 4000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Sri Sairam Homeopathy Medical College", "months": 1, "rev": 4000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Adithya Institute Of Technology", "months": 1, "rev": 3000.0, "city": "Coimbatore", "state": "Tamil Nadu"}, {"name": "Bhavan'S Vivekananda College", "months": 1, "rev": 3000.0, "city": "Hyderabad", "state": "Telangana"}, {"name": "Aditya College Of Engineering And Technology", "months": 1, "rev": 3000.0, "city": "Surampalem (AP)", "state": "Andhra Pradesh"}, {"name": "Shri Sathya Sai Medical College And Research Institute", "months": 1, "rev": 3000.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Gtn Law College", "months": 1, "rev": 3000.0, "city": "Dindigul", "state": "Tamil Nadu"}, {"name": "St Joseph'S University", "months": 1, "rev": 2500.0, "city": "Bangalore", "state": "Karnataka"}, {"name": "Kongu Engineering College", "months": 1, "rev": 2000.0, "city": "Erode", "state": "Tamil Nadu"}, {"name": "Srr Government Degree College", "months": 1, "rev": 2000.0, "city": "Vijayawada (AP)", "state": "Andhra Pradesh"}, {"name": "Sa Engineering College", "months": 1, "rev": 1500.0, "city": "Chennai", "state": "Tamil Nadu"}, {"name": "Meenakshi College Of Engineering", "months": 1, "rev": 1000.0, "city": "Chennai", "state": "Tamil Nadu"}];
+
+/* ---------------- RENDER ---------------- */
+
+function fmtINR(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); }
+
+function renderKPIs(){
+  const row = document.getElementById("kpi-row");
+  row.innerHTML = KPIS.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+      <div class="kpi-var ${k.varClass}">${k.varText}</div>
+    </div>`).join("");
+
+  const mrow = document.getElementById("market-kpis");
+  mrow.innerHTML = MARKET_KPIS.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join("");
+}
+
+function renderTopMarkets(){
+  document.getElementById("topMarketsBody").innerHTML = TOP_MARKETS.map(([n,r]) =>
+    `<tr><td>${n}</td><td class="num">₹${r}</td></tr>`).join("");
+}
+
+function renderWinsMisses(){
+  document.getElementById("winsList").innerHTML = WINS.map(w =>
+    `<div class="win-item"><div class="t">${w.t}</div><div class="d">${w.d}</div></div>`).join("");
+  document.getElementById("missesList").innerHTML = MISSES.map(m =>
+    `<div class="miss-item"><div class="t">${m.t}</div><div class="d">${m.d}</div></div>`).join("");
+}
+
+function renderFunnel(){
+  document.getElementById("funnelBody").innerHTML = FUNNEL.map(([lever,status,plan]) =>
+    `<tr><td><b>${lever}</b></td><td>${status}</td><td>${plan}</td></tr>`).join("");
+}
+
+function renderExperiments(){
+  document.getElementById("expList").innerHTML = EXPERIMENTS.map(e => `
+    <div class="exp-card">
+      <h4>${e.n}</h4>
+      <div class="row"><b>Objective:</b> ${e.obj}</div>
+      <div class="row"><b>Expected outcome:</b> ${e.out}</div>
+      <div class="metric">Success metric: ${e.metric}</div>
+    </div>`).join("");
+}
+
+function renderAhead(){
+  document.getElementById("aheadList").innerHTML = AHEAD.map(a => `
+    <div class="qa-block">
+      <div class="q">${a.q}</div>
+      ${a.todo
+        ? `<textarea placeholder="Allwin to fill in...">${a.a}</textarea><div class="save-note">This field is local to your browser session and not saved automatically — copy it out before closing.</div>`
+        : `<div class="a">${a.a}</div>`}
+    </div>`).join("");
+}
+
+function renderCollegeTable(filter){
+  const f = (filter || "").toLowerCase();
+  const rows = COLLEGES.filter(c => !f || c.name.toLowerCase().includes(f) || c.city.toLowerCase().includes(f) || c.state.toLowerCase().includes(f));
+  document.getElementById("collegeTableBody").innerHTML = rows.map(c =>
+    `<tr><td>${c.name}</td><td>${c.city}</td><td>${c.state}</td><td class="num">${c.months}</td><td class="num">${fmtINR(c.rev)}</td></tr>`).join("");
+}
+
+document.getElementById("collegeSearch").addEventListener("input", e => renderCollegeTable(e.target.value));
+
+function renderStateTable(){
+  const total = STATE_REVENUE.reduce((s,r)=>s+r.rev,0);
+  document.getElementById("stateTableBody").innerHTML = STATE_REVENUE.map(s => `
+    <tr><td>${s.state}</td><td class="num">${s.count}</td><td class="num">${fmtINR(s.rev)}</td><td class="num">${(s.rev/total*100).toFixed(1)}%</td></tr>
+  `).join("");
+}
+
+/* charts */
+function renderCharts(){
+  new Chart(document.getElementById("revenueChart"), {
+    type: "bar",
+    data: {
+      labels: MONTHLY_REVENUE.labels,
+      datasets: [{ label:"Revenue (₹ Lakh)", data: MONTHLY_REVENUE.values, backgroundColor:"#F5821F", borderRadius:4 }]
+    },
+    options: {
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>"₹"+c.parsed.y+"L"}} },
+      scales:{ y:{beginAtZero:true, ticks:{callback:v=>v+"L"}}, x:{grid:{display:false}} }
+    }
+  });
+
+  new Chart(document.getElementById("cityChart"), {
+    type: "bar",
+    data: {
+      labels: CITY_REVENUE.map(c=>c.city),
+      datasets: [{ label:"Revenue", data: CITY_REVENUE.map(c=>c.rev), backgroundColor:"#1B2430", borderRadius:4 }]
+    },
+    options: {
+      indexAxis:"y",
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>fmtINR(c.parsed.x)}} },
+      scales:{ x:{beginAtZero:true, ticks:{callback:v=>"₹"+(v/100000).toFixed(1)+"L"}} }
+    }
+  });
+
+  new Chart(document.getElementById("stateChart"), {
+    type: "doughnut",
+    data: {
+      labels: STATE_REVENUE.map(s=>s.state),
+      datasets: [{
+        data: STATE_REVENUE.map(s=>s.rev),
+        backgroundColor: ["#F5821F","#1B2430","#2C3B52","#C9A227","#6B7280","#9CA3AF","#C0392B"]
+      }]
+    },
+    options: {
+      responsive:true,
+      plugins:{
+        legend:{ position:"right", labels:{ boxWidth:12, font:{size:11.5} } },
+        tooltip:{ callbacks:{ label:c => `${c.label}: ${fmtINR(c.parsed)}` } }
+      }
+    }
+  });
+}
+
+/* tabs */
+document.querySelectorAll("nav.tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll("section.panel").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  });
+});
+
+renderKPIs();
+renderTopMarkets();
+renderStateTable();
+renderWinsMisses();
+renderFunnel();
+renderExperiments();
+renderAhead();
+renderCollegeTable("");
+renderCharts();
+</script>
+</body>
+</html>
